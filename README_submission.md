@@ -12,10 +12,10 @@ CanaryGate places decoy ("honeypot") files among normal files. When a decoy is t
 
 | Name | Role |
 |---|---|
-| [Member 1] | Web / dashboard design |
-| [Member 2] | Slides and pitching |
+| POH ZHE XIN | Web / dashboard design |
+| DICKSON SEE ZE WEI | Slides and pitching |
 
-Team size: 2 (limit: 4). Event: [event name], Sunway University, 6 December 2026.
+Team size: 2 (limit: 4). Event: [MultiSun], Sunway University, 6 December 2026.
 
 ---
 
