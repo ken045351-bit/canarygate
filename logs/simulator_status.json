@@ -1,0 +1,11 @@
+{
+  "pid": 33588,
+  "state": "running",
+  "run_id": "1",
+  "planned": 20,
+  "files_modified": 7,
+  "honeypot_touched": true,
+  "started_at": "2026-12-06T14:46:19.770",
+  "updated_at": "2026-12-06T14:46:22.592",
+  "last_file": "ledger_export_15.csv"
+}

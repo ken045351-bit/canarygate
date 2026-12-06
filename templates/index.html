@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CanaryGate — Local Ransomware Detection &amp; Response Demo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=live3">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+        <path d="M16 3c-5 0-8 3.6-8 8 0 2.2.8 3.7 2 5l-4 8 6-2 2 5 2-5 2 5 2-5 6 2-4-8c1.2-1.300 2-2.800 2-5 0-4.400-3-8-8-8z" fill="#f5c542"/>
+        <circle cx="13" cy="10.500" r="1.400" fill="#0b0f14"/>
+      </svg>
+      <div>
+        <h1>CanaryGate</h1>
+        <p>Lightweight ransomware detection &amp; response — hackathon prototype</p>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill" id="monPill">Monitoring: …</span>
+      <span class="pill pill-demo">CONTROLLED SIMULATION · synthetic files only</span>
+    </div>
+  </header>
+
+  <section id="banner" class="banner ok" aria-live="polite">
+    <div class="banner-main" id="bannerStatus">NO THREAT DETECTED</div>
+    <div class="banner-sub" id="bannerSub">Loading…</div>
+  </section>
+
+  <div id="initWarning" class="notice hidden"></div>
+
+  <main class="grid">
+    <!-- A. Overview -->
+    <section class="card" id="overview">
+      <h2>Overview</h2>
+      <div class="tiles">
+        <div class="tile"><span class="lbl">Monitoring</span><b id="tMon">—</b></div>
+        <div class="tile"><span class="lbl">Monitored files</span><b id="tFiles">—</b></div>
+        <div class="tile"><span class="lbl">Honeypots</span><b id="tCanary">—</b></div>
+        <div class="tile"><span class="lbl">Files differing from baseline</span><b id="tModified">—</b></div>
+        <div class="tile risk-tile"><span class="lbl">Risk score</span><b id="tRisk">—</b><em id="tRiskLevel">—</em></div>
+        <div class="tile"><span class="lbl">Last event</span><b id="tLast">—</b></div>
+      </div>
+      <div class="risk-panel">
+        <div class="risk-meter"><div id="riskFill" class="risk-fill"></div></div>
+        <ul id="riskFactors" class="risk-factors"><li>Calculating current risk…</li></ul>
+      </div>
+      <p class="note">A SHA-256 hash shows that a file's <em>content</em> changed. It cannot show whether a person or malware changed it — so ordinary edits are logged, not treated as incidents.</p>
+    </section>
+
+    <!-- B. Threat detection -->
+    <section class="card" id="threat">
+      <h2>Threat Detection</h2>
+      <dl class="kv">
+        <dt>Latest alert</dt><dd id="aMsg">None</dd>
+        <dt>Triggered honeypot</dt><dd id="aFile">—</dd>
+        <dt>Detection timestamp</dt><dd id="aTime">—</dd>
+        <dt>Classification</dt><dd id="aClass">—</dd>
+        <dt>Registered simulator PID</dt><dd id="aPid">—</dd>
+      </dl>
+      <p class="note" id="aWhy">A honeypot hit is an indicator, not proof of ransomware.</p>
+    </section>
+
+    <!-- D. Response center -->
+    <section class="card" id="responseCard">
+      <h2>Response Center</h2>
+      <ol class="stages" id="stages">
+        <li data-s="terminating">Stop simulator</li>
+        <li data-s="analyzing">Find changes</li>
+        <li data-s="restoring">Restore</li>
+        <li data-s="verifying">Verify</li>
+        <li data-s="complete">Done</li>
+      </ol>
+      <dl class="kv">
+        <dt>Process termination</dt><dd id="rProc">—</dd>
+        <dt>Modified files detected</dt><dd id="rMod">—</dd>
+        <dt>Files restored</dt><dd id="rRes">—</dd>
+        <dt>Could not be restored</dt><dd id="rFail">—</dd>
+        <dt>Recovery verification</dt><dd id="rVer">—</dd>
+        <dt>Final incident status</dt><dd id="rFinal" class="strong">—</dd>
+      </dl>
+    </section>
+
+    <!-- Controls + simulator -->
+    <section class="card" id="controls">
+      <h2>Controls</h2>
+      <div class="btns">
+        <button id="bStart" class="btn">Start Monitoring</button>
+        <button id="bStop" class="btn">Stop Monitoring</button>
+        <button id="bSim" class="btn primary">Run Safe Simulation</button>
+        <button id="bRestore" class="btn">Restore Demo Files</button>
+        <button id="bReport" class="btn">View Incident Report</button>
+        <button id="bReset" class="btn danger">Reset Demo Environment</button>
+      </div>
+      <div class="params">
+        <label>Files to modify <input type="number" id="pFiles" min="1" max="40" value="20"></label>
+        <label>Touch honeypot after <input type="number" id="pAfter" min="0" max="40" value="5"></label>
+        <label>Delay (s) <input type="number" id="pDelay" min="0.05" max="2" step="0.05" value="0.4"></label>
+        <label class="chk"><input type="checkbox" id="pHoney" checked> Touch honeypot</label>
+      </div>
+      <p class="note" id="simWhy"></p>
+      <dl class="kv">
+        <dt>Simulator</dt><dd id="sState">—</dd>
+        <dt>Registered PID</dt><dd id="sPid">—</dd>
+        <dt>Simulator's own file counter</dt><dd id="sCount">—</dd>
+      </dl>
+      <p class="note">The counter is writes completed before CanaryGate stopped the simulator. With the same delay and honeypot setting it can repeat (for example 7); it is not random.</p>
+      <details class="howto">
+        <summary>Demo script</summary>
+        <p><b>Scenario A — CanaryGate disabled:</b> Stop Monitoring → Run Safe Simulation → watch the file count climb with no response → Restore Demo Files.</p>
+        <p><b>Scenario B — CanaryGate enabled:</b> Reset Demo Environment → Start Monitoring (if stopped) → Run Safe Simulation → watch detection, termination, restore and verification.</p>
+      </details>
+    </section>
+
+    <!-- Live attack view: files -> honeypot -> response -->
+    <section class="card wide" id="liveCard">
+      <h2>Live Attack View <span class="sub" id="liveState">IDLE</span></h2>
+      <div class="attack-flow">
+        <div class="flow-step" id="flowFiles">
+          <div class="flow-num">1</div>
+          <div><b>FILES ENCRYPTED (SIMULATED)</b><span id="flowFilesText">0 files</span></div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step" id="flowHoneypot">
+          <div class="flow-num">2</div>
+          <div><b>HONEYPOT TRIGGERED</b><span id="flowHoneypotText">Waiting…</span></div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step" id="flowResponse">
+          <div class="flow-num">3</div>
+          <div><b>CANARYGATE RESPONDS</b><span id="flowResponseText">Standby</span></div>
+        </div>
+      </div>
+      <div class="live-grid">
+        <div>
+          <h3>Files touched <span class="sub" id="liveFileCount"></span></h3>
+          <ul id="liveFiles" class="live-files" aria-live="polite">
+            <li class="empty">Run a safe simulation to see files being overwritten.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Response sequence</h3>
+          <ul id="liveSequence" class="live-sequence" aria-live="polite">
+            <li class="empty">No response yet.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">“ENCRYPTED (SIMULATED)” means the safe simulator overwrote the file with a banner. It did <b>not</b> encrypt anything. A honeypot hit is an indicator, not proof of ransomware.</p>
+    </section>
+
+    <!-- E. Backup + read-only snapshots -->
+    <section class="card wide" id="backupCard">
+      <h2>Backup &amp; Snapshots <span class="sub" id="snapSub">read-only hourly copies</span></h2>
+      <div class="backup-head">
+        <div id="backupSummary" class="backup-summary">Loading…</div>
+        <button id="bSnapshot" class="btn small primary">Create Snapshot Now</button>
+      </div>
+      <table class="snap-table">
+        <thead><tr><th>Snapshot time</th><th>Type</th><th>Files</th><th>Size</th><th>Status</th><th></th></tr></thead>
+        <tbody id="snapBody"><tr><td colspan="6" class="none">Loading snapshots…</td></tr></tbody>
+      </table>
+      <details class="backup-files" id="backupDetails">
+        <summary>Show Protected_Backup files</summary>
+        <div class="snap-scroll">
+          <table class="snap-table">
+            <thead><tr><th>File</th><th>Size</th><th>Modified</th><th>Read-only</th></tr></thead>
+            <tbody id="backupBody"><tr><td colspan="4" class="none">Open to load…</td></tr></tbody>
+          </table>
+        </div>
+      </details>
+      <p class="note">Snapshots are read-only copies with a SHA-256 manifest; the demo creates one at startup and every hour. This is demo-level immutability, not an OS/cloud immutable backup.</p>
+    </section>
+
+    <!-- C. Timeline -->
+    <section class="card wide" id="timelineCard">
+      <h2>Activity Timeline <span class="sub" id="evCount"></span></h2>
+      <ul id="timeline" class="timeline"></ul>
+    </section>
+
+    <!-- Scenario comparison -->
+    <section class="card wide" id="compareCard">
+      <h2>Scenario Comparison <span class="sub">from your actual runs</span></h2>
+      <table class="cmp">
+        <thead><tr><th></th><th>A · CanaryGate OFF</th><th>B · CanaryGate ON</th></tr></thead>
+        <tbody id="cmpBody"></tbody>
+      </table>
+      <p class="note">Without active detection and response, the simulation continues modifying files. With CanaryGate, a honeypot event triggers a controlled response that stops the simulator and restores modified demo files. Some files are still modified <em>before</em> detection — CanaryGate does not guarantee zero damage. Scenario A's “Files restored” and “Recovery verification” stay blank by design: a manual Restore is cleanup, not an automated response.</p>
+    </section>
+  </main>
+
+  <footer class="limits">
+    <b>What this prototype is not.</b> Not an antivirus or enterprise EDR. Watchdog reports <i>that</i> a file changed, not <i>which process</i> changed it — the simulator registers its own PID for this demo only. Killing a process does not undo changes; restoring is a separate step. <code>Protected_Backup</code> is a demo folder, not an immutable backup. Real ransomware does not always touch honeypots first.
+  </footer>
+
+  <dialog id="reportDialog">
+    <div class="dlg-head"><h3>Incident Report</h3><button id="dlgClose" class="btn small">Close</button></div>
+    <pre id="reportText"></pre>
+    <div class="dlg-foot"><a id="reportDownload" class="btn small primary" href="#">Download .txt</a></div>
+  </dialog>
+
+  <div id="toasts" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='script.js') }}?v=live3"></script>
+</body>
+</html>
