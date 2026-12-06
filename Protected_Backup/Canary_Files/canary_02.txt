@@ -1,0 +1,3 @@
+CANARYGATE HONEYPOT FILE (canary_02.txt)
+This file is a decoy. No legitimate user or program needs to change it.
+Any modification, deletion or move of this file raises a security alert.
