@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# CanaryGate runtime data (generated on first launch)
+Demo_Files/
+Canary_Files/
+Protected_Backup/
+Snapshots/
+logs/
+*.log
+
+# Temporary / local tooling
+.tmp/
+.cloudflared/
+cloudflared*
+*.zip
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
